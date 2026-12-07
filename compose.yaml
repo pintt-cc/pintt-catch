@@ -1,0 +1,25 @@
+# pintt-catch：替正式機的 pintt-imager 代抓圖片
+# 設定放在 .env（從 .env.example 複製），改完 `docker compose up -d` 套用
+services:
+  catch:
+    build: .
+    image: pintt-catch:dev
+    # 用主機網路：才看得到呼叫端真正的 IP（ALLOW_IPS 靠這個判斷），也能只監聽內網／tailnet 位址
+    network_mode: host
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 64
+    environment:
+      LISTEN: ${LISTEN:?請在 .env 設定 LISTEN}
+      ALLOW_IPS: ${ALLOW_IPS:?請在 .env 設定 ALLOW_IPS}
+      ALLOW_HOSTS: ${ALLOW_HOSTS-imgur.com}
+      MAX_MB: ${MAX_MB:-50}
+      CONCURRENCY: ${CONCURRENCY:-4}
+      RUST_LOG: ${RUST_LOG:-info}
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
